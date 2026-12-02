@@ -102,7 +102,7 @@ class StepAddKeys(StepParent):
                         r'^20\d{2}\-[0-1]\d\-[0-3]\d'] # Starts with date in YYYY-MM-DD format
 
             obsbefore = [r'\d{6}_',r'bin\d_',r'20\d{2}[a-z]{3}\d{2}_','^.{11}']
-            obsafter = [r'_seo_','_20\d{2}','_num',r'_[a-zA-Z]|_\d']
+            obsafter = [r'_seo_',r'_20\d{2}','_num',r'_[a-zA-Z]|_\d']
 
             fileindex = 0
             for i in range(len(filepatt)):
