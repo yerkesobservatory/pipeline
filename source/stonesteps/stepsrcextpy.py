@@ -50,10 +50,10 @@ import logging # logging object library
 import astropy.table # Read astropy tables
 import sep # Extracts Sources and Calculates Flux
 try:
-    from scipy.ndimage import vectorized_filter as filter
+    from scipy.ndimage import vectorized_filter
     backup_filter = False
 except ImportError:
-    from scipy.ndimage import generic_filter as filter
+    from scipy.ndimage import generic_filter
     backup_filter = True
 from astropy.io import fits
 from astropy.io import ascii
@@ -261,12 +261,22 @@ class StepSrcExtPy(StepParent):
         value used in SExtractor.
         '''
         
-        # First, calculate kron radii (needed as input arguments for sep.sum_ellipse)
-        blurred = filter(image_sub, np.nanmedian, size=3)
+        # Get a version of image_sum with no NaN values.
+        if backup_filter: # if using generic_filter, skip calculation for unused pixels
+            def nan_only_nanmedian(arr):
+                if np.isnan(arr[len(arr)//2]):
+                    return np.nanmedian(arr)
+                return 0
+            
+            blurred = generic_filter(image_sub, nan_only_nanmedian, size=3)
+        else: # if vectorized_filter, used vectorized function (faster)
+            blurred = vectorized_filter(image_sub, np.nanmedian, size=3)
         image_sub_no_nans = image_sub.copy()
-        image_sub_no_nans[np.isnan(image_sub_no_nans)] = blurred[np.isnan(image_sub_no_nans)]
-        image_sub_no_nans[np.isnan(image_sub_no_nans)] = np.nanmedian(image_sub)
+        image_sub_no_nans[np.isnan(image_sub_no_nans)] = blurred[np.isnan(image_sub_no_nans)] 
+            # replace NaNs with blurred version, unless there is an island of NaNs
+        image_sub_no_nans[np.isnan(image_sub_no_nans)] = np.nanmedian(image_sub) # catch any remaining NaNs
 
+        # First, calculate kron radii (needed as input arguments for sep.sum_ellipse)
         kronrad, krflag = sep.kron_radius(image_sub_no_nans, objects['x'], objects['y'], 
         	objects['a'], objects['b'], objects['theta'], r=6.0)
         	

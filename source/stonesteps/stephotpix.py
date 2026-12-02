@@ -9,7 +9,7 @@
     descendants from this one. Pipe steps are callable objects that return
     the reduced data product (as pipedata object).
     
-    @author: berthoud
+    @author: berthoud, Will Rehmus
 """
 
 import os # os library
@@ -17,10 +17,10 @@ import numpy # numpy library
 import scipy.ndimage #scipy sublibrary
 import logging # logging object library
 try:
-    from scipy.ndimage import vectorized_filter as filter
+    from scipy.ndimage import vectorized_filter
     backup_filter = False
 except ImportError:
-    from scipy.ndimage import generic_filter as filter
+    from scipy.ndimage import generic_filter
     backup_filter = True
 from darepype.drp import StepParent # pipe step parent object
 
@@ -88,7 +88,16 @@ class StepHotpix(StepParent):
         img = self.datain.image
         ''' Cleaning Algorithm '''
         #Apply a filter that creates a threshold for hotpixels
-        blurred = filter(img, numpy.nanmedian, size=3)
+        if backup_filter: # if using generic_filter, skip calculation for unused pixels
+            def nan_only_nanmedian(arr):
+                if numpy.isnan(arr[len(arr)//2]):
+                    return numpy.nanmedian(arr)
+                return 0
+            
+            blurred = generic_filter(img, nan_only_nanmedian, size=3)
+        else: # if vectorized_filter, used vectorized function (faster)
+            blurred = vectorized_filter(img, numpy.nanmedian, size=3)
+
         difference = img - blurred
         threshold = 10*numpy.nanstd(difference)
         #Find the hotpixels
