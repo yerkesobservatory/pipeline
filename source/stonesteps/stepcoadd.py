@@ -12,7 +12,7 @@ import numpy as np# numpy library
 import logging # logging object library
 from astropy.io import fits
 from astropy import wcs as wcs
-from drizzle import drizzle as drz
+import drizzle as drz
 from darepype.drp import StepMIParent
 from darepype.drp import DataFits
 import math
